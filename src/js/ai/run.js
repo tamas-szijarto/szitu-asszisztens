@@ -5,7 +5,7 @@ import { BadModelOutput, MAX_ROUNDS, normalizeResponse, systemPrompt, userMessag
 
 const BUDGET_MS = 135_000, MIN_RETRY_MS = 30_000;
 
-/** @param input validated input (see validateRequest)  @param cfg {{apiKey, model, fetchImpl?}} */
+/** @param input validated input (see validateRequest)  @param cfg {{apiKey, model, thinking?, fetchImpl?}} */
 export async function runGeneration(input, cfg) {
   const canAsk = input.round < MAX_ROUNDS && !input.skip;
   const system = systemPrompt(input, canAsk), user = userMessage(input);
