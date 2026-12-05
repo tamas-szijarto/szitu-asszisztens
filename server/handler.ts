@@ -5,13 +5,14 @@ import { runGeneration } from "../src/js/ai/run.js";
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
-export interface Env { apiKey: string; model: string; allowedOrigins: string[]; perHour: number; dailyCap: number }
+export interface Env { apiKey: string; model: string; thinking: string; allowedOrigins: string[]; perHour: number; dailyCap: number }
 export interface Deps { fetch?: FetchLike; now?: () => number }
 
 export function envFromProcess(get: (k: string) => string | undefined): Env {
   return {
     apiKey: get("GEMINI_API_KEY") ?? "",
     model: get("GEMINI_MODEL") || "gemini-3.8-flash",
+    thinking: get("GEMINI_THINKING") ?? "low", // "" = model default (slower)
     allowedOrigins: (get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     perHour: Number(get("RATE_PER_HOUR")) || 10,
     dailyCap: Number(get("DAILY_CAP")) || 500,
@@ -72,12 +73,15 @@ export function createHandler(env: Env, deps: Deps = {}) {
     if (gate !== "ok") return json({ error: gate === "ip" ? "Too many requests, try again later" : "The daily limit has been reached, try again tomorrow", code: "rate_limited" }, 429, h);
 
     try {
-      return json(await runGeneration(input, { apiKey: env.apiKey, model: env.model, fetchImpl: deps.fetch }), 200, h);
+      return json(await runGeneration(input, { apiKey: env.apiKey, model: env.model, thinking: env.thinking, fetchImpl: deps.fetch }), 200, h);
     } catch (e) {
       if (e instanceof Blocked) return json({ status: "blocked", error: "The AI service could not answer this request." }, 200, h);
       if (e instanceof GeminiError && e.status === 429) return json({ error: "The AI service is busy, try again in a minute", code: "busy" }, 503, h);
       console.error(e);
-      return json({ error: "The suggestions could not be generated, please try again", code: "upstream" }, 502, h);
+      // A short, key-free reason helps diagnosing (timeout, model error text, bad model output).
+      const reason = e instanceof GeminiError ? `gemini ${e.status}${(e as GeminiError & { detail?: string }).detail ? ": " + (e as GeminiError & { detail?: string }).detail : ""}`
+        : e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 160) : "unknown";
+      return json({ error: "The suggestions could not be generated, please try again", code: "upstream", reason }, 502, h);
     }
   };
 }

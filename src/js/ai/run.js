@@ -12,7 +12,7 @@ export async function runGeneration(input, cfg) {
   let note = "";
   const deadline = Date.now() + BUDGET_MS;
   for (let attempt = 0; ; attempt++) {
-    const raw = await generateText({ apiKey: cfg.apiKey, model: cfg.model }, system, user, cfg.fetchImpl, note, Math.min(120_000, deadline - Date.now()));
+    const raw = await generateText({ apiKey: cfg.apiKey, model: cfg.model, thinking: cfg.thinking }, system, user, cfg.fetchImpl, note, Math.min(120_000, deadline - Date.now()));
     try {
       return normalizeResponse(raw, canAsk);
     } catch (e) {

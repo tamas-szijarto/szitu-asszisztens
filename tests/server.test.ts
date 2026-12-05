@@ -6,7 +6,7 @@ const point = (i: number) => ({ phase: i < 4 ? "prepare" : i < 10 ? "do" : "afte
 const ready = (n = 12) => ({ status: "ready", summary: "Összegzés", watch_out_for: "Csapda", first_step: "Lélegezz", points: Array.from({ length: n }, (_, i) => point(i + 1)), assumptions: [], to_clarify: [] });
 const geminiReply = (obj: unknown) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(obj) }] }, finishReason: "STOP" }] }), { status: 200 });
 const body = (over = {}) => ({ lang: "hu", situations: ["raise"], me: ["scattered", "perfectionist"], customMe: ["allergiás"], description: "Holnap kérek fizetésemelést a főnökömtől.", steps: true, ...over });
-const ENV: Env = { apiKey: "KEY123", model: "m", allowedOrigins: ["https://app.example"], perHour: 3, dailyCap: 100 };
+const ENV: Env = { apiKey: "KEY123", model: "m", thinking: "low", allowedOrigins: ["https://app.example"], perHour: 3, dailyCap: 100 };
 const post = (b: unknown, headers: Record<string, string> = {}) => new Request("http://localhost/api/generate", { method: "POST", body: JSON.stringify(b), headers });
 
 Deno.test("request validation: unknown ids, empty input, custom cleaning", () => {
@@ -71,6 +71,7 @@ Deno.test("handler: success, key stays server-side, schema + key header sent to 
   assertEquals((s.init.headers as Record<string, string>)["x-goog-api-key"], "KEY123");
   const sent = JSON.parse(s.init.body as string);
   assertEquals(sent.generationConfig.responseMimeType, "application/json");
+  assertEquals(sent.generationConfig.thinkingConfig, { thinkingLevel: "low" });
   assert(sent.systemInstruction.parts[0].text.includes("Szitu Asszisztens"));
 });
 
@@ -133,4 +134,7 @@ Deno.test("handler: Gemini problems become friendly errors", async () => {
   const blocked = await (await mk(() => new Response(JSON.stringify({ promptFeedback: { blockReason: "SAFETY" } })))(post(body()))).json();
   assertEquals(blocked.status, "blocked");
   assertEquals((await mk(() => new Response(JSON.stringify({ candidates: [] })))(post(body()))).status, 502);
+  const failed = await (await mk(() => new Response(JSON.stringify({ error: { message: "model not found" } }), { status: 404 }))(post(body()))).json();
+  assertEquals(failed.reason, "gemini 404: model not found");
+  assertFalse(JSON.stringify(failed).includes("KEY123"));
 });
