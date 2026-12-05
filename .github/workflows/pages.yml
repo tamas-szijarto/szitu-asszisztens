@@ -63,8 +63,8 @@ jobs:
         run: |
           ./scripts/prepare-edge.sh
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          supabase secrets set --yes --remote "$SB_REF" GEMINI_API_KEY="$GEMINI_API_KEY" ALLOWED_ORIGINS="https://${owner}.github.io" >/dev/null
-          supabase functions deploy generate --yes --remote "$SB_REF" --no-verify-jwt
+          supabase secrets set --yes --remote="$SB_REF" GEMINI_API_KEY="$GEMINI_API_KEY" ALLOWED_ORIGINS="https://${owner}.github.io" >/dev/null
+          supabase functions deploy generate --yes --remote="$SB_REF" --no-verify-jwt
 
   deploy:
     needs: [test, backend]
