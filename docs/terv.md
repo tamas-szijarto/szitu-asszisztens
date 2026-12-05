@@ -35,7 +35,7 @@ POST /api/generate   (a böngésző csak a kiválasztást küldi, promptot nem)
 - **Frontend (`src/`):** build nélküli statikus oldal, HU/EN, mobile-first.
 - **AI-logika (`src/js/ai/`):** prompt, séma, validálás, krízis-szabály, normalizálás; a proxy (edge function és helyi szerver) használja.
 - **Proxy (`server/`, Deno):** a Gemini-kulcs csak itt van. A system prompt is itt van, a kliens csak azonosítókat és szabad szöveget küld, ezért az endpoint nem használható általános Gemini-proxyként. Védelem: azonosító-ellenőrzés, méretkorlát, origin-lista, IP-nkénti óránkénti és napi korlát, a felhasználói szöveg a promptban kizárólag JSON-adat. A Gemini kimenete sémával (JSON mód) érkezik, és a szerver normalizálja.
-- **Gemini-hívás:** REST `generateContent`, `responseSchema`-val. Modell: `GEMINI_MODEL` (alapértelmezett `gemini-2.5-flash`).
+- **Gemini-hívás:** REST `generateContent`, `responseSchema`-val. Modell: `GEMINI_MODEL` (alapértelmezett `gemini-3.8-flash`).
 
 ## Listák
 **Jegyek:** Fókusz (szétszórt, nem tudok sokáig fókuszálni, halogató, kapkodó) · Energia (kimerült, kialvatlan, túlterhelt, motiválatlan) · Önkép (önbizalomhiányos, imposztor szindróma, "túl sok vagyok") · Társas és érzelmi (félénk/zárkózott, szociálisan ügyetlen, konfliktuskerülő, lámpaláz, hirtelenharagú) · Működés (maximalista, érzékeny a zajokra).

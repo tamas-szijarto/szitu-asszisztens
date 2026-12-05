@@ -11,7 +11,7 @@ export interface Deps { fetch?: FetchLike; now?: () => number }
 export function envFromProcess(get: (k: string) => string | undefined): Env {
   return {
     apiKey: get("GEMINI_API_KEY") ?? "",
-    model: get("GEMINI_MODEL") || "gemini-2.5-flash",
+    model: get("GEMINI_MODEL") || "gemini-3.8-flash",
     allowedOrigins: (get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     perHour: Number(get("RATE_PER_HOUR")) || 10,
     dailyCap: Number(get("DAILY_CAP")) || 500,

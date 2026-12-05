@@ -51,4 +51,4 @@ GEMINI_API_KEY=... deno run --allow-net --allow-env --allow-read server/main.ts
 ```
 
 
-Proxy környezeti változók: `GEMINI_API_KEY`, `GEMINI_MODEL` (alap: `gemini-2.5-flash`), `ALLOWED_ORIGINS`, `RATE_PER_HOUR` (10), `DAILY_CAP` (500), `PORT`. A részletes terv: `docs/terv.md`.
+Proxy környezeti változók: `GEMINI_API_KEY`, `GEMINI_MODEL` (alap: `gemini-3.8-flash`), `ALLOWED_ORIGINS`, `RATE_PER_HOUR` (10), `DAILY_CAP` (500), `PORT`. A részletes terv: `docs/terv.md`.
