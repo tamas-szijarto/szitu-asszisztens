@@ -7,7 +7,7 @@ export class GeminiError extends Error {
 export class Blocked extends Error {}
 
 /** @param cfg {{apiKey: string, model: string}} */
-export async function generateText(cfg, system, user, fetchImpl = globalThis.fetch.bind(globalThis), retryNote = "") {
+export async function generateText(cfg, system, user, fetchImpl = globalThis.fetch.bind(globalThis), retryNote = "", timeoutMs = 120_000) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
   const res = await fetchImpl(url, {
     method: "POST",
@@ -17,7 +17,7 @@ export async function generateText(cfg, system, user, fetchImpl = globalThis.fet
       contents: [{ role: "user", parts: [{ text: retryNote ? `${user}\n\n${retryNote}` : user }] }],
       generationConfig: { responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, temperature: 0.5, maxOutputTokens: 8192 },
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

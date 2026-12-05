@@ -18,7 +18,7 @@ export async function generate(input, round, { demo = isDemo(), fetchImpl = glob
   try {
     res = await fetchImpl(`${BASE()}/api/generate`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...input, round, meLabels: undefined }), signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify({ ...input, round, meLabels: undefined }), signal: AbortSignal.timeout(150_000),
     });
   } catch { throw new ApiError("network", "network"); }
   let data = null;
