@@ -1,0 +1,6 @@
+project_id = "szitu-asszisztens"
+
+# Public endpoint: the browser has no Supabase session. Abuse is limited in the handler
+# (origin allow-list, per-IP and daily caps); the Gemini key stays a function secret.
+[functions.generate]
+verify_jwt = false

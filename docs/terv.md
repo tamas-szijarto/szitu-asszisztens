@@ -33,7 +33,7 @@ POST /api/generate   (a böngésző csak a kiválasztást küldi, promptot nem)
 
 ## Architektúra
 - **Frontend (`src/`):** build nélküli statikus oldal, HU/EN, mobile-first.
-- **AI-logika (`src/js/ai/`):** prompt, séma, validálás, krízis-szabály, normalizálás; a proxy (Worker és helyi szerver) használja.
+- **AI-logika (`src/js/ai/`):** prompt, séma, validálás, krízis-szabály, normalizálás; a proxy (edge function és helyi szerver) használja.
 - **Proxy (`server/`, Deno):** a Gemini-kulcs csak itt van. A system prompt is itt van, a kliens csak azonosítókat és szabad szöveget küld, ezért az endpoint nem használható általános Gemini-proxyként. Védelem: azonosító-ellenőrzés, méretkorlát, origin-lista, IP-nkénti óránkénti és napi korlát, a felhasználói szöveg a promptban kizárólag JSON-adat. A Gemini kimenete sémával (JSON mód) érkezik, és a szerver normalizálja.
 - **Gemini-hívás:** REST `generateContent`, `responseSchema`-val. Modell: `GEMINI_MODEL` (alapértelmezett `gemini-2.5-flash`).
 
@@ -50,9 +50,9 @@ POST /api/generate   (a böngésző csak a kiválasztást küldi, promptot nem)
 - Nincs szerveroldali tárolás és naplózás; a felhasználó tudja, hogy a szöveg a Google Geminihez kerül. Ingyenes Gemini-szinten az adat tanításra használható lehet: ezt a szint kiválasztásánál mérlegelni kell.
 
 ## Telepítés
-- **Oldal:** GitHub Pages (`src/`). **AI-proxy:** Cloudflare Worker (`worker/`), a kulcs Worker-secret (forrása a `GEMINI_API_KEY` repository secret). A kulcs sosem kerül az oldalba, és a látogatótól sem kérünk.
-- A korlátok a Worker memóriájában élnek (izolátumonként), ezért puhák. Nagyobb forgalomnál Cloudflare Rate Limiting vagy KV kell, és a Google AI Studióban érdemes költségkeretet/kvótát beállítani a kulcsra.
-- Később az oldal is mehet Cloudflare Pagesre; ekkor az `ALLOWED_ORIGINS` listát frissíteni kell.
+- **Oldal:** GitHub Pages (`src/`). **AI-proxy:** Supabase edge function (`supabase/functions/generate`), a kulcs function-secret (forrása a `GEMINI_API_KEY` repository secret). A kulcs sosem kerül az oldalba, és a látogatótól sem kérünk.
+- A korlátok a function memóriájában élnek (példányonként), ezért puhák. Nagyobb forgalomnál Postgres-alapú számláló kell, és a Google AI Studióban érdemes költségkeretet/kvótát beállítani a kulcsra.
+- Más hoszton (saját domain) az `ALLOWED_ORIGINS` listát frissíteni kell.
 
 ## Fázisok
 1. **Váz (kész):** űrlap, listák + "+", HU/EN, pontosító kérdések, eredménynézet, demó mód.

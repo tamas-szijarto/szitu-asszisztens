@@ -1,5 +1,5 @@
 // How a suggestion is produced:
-//   proxy: POST {SZITU_API_BASE}/api/generate on a server that holds the Gemini key (Cloudflare Worker in
+//   proxy: POST {SZITU_API_BASE}/api/generate on a server that holds the Gemini key (Supabase edge function in
 //          production, server/main.ts locally). The browser never sees or asks for a key.
 //   demo:  `?demo=1` or the demo button: canned answers.
 import { respond as mockRespond } from "./mock.js";

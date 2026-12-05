@@ -1,6 +1,5 @@
-import { TRAIT_GROUPS, SITUATION_GROUPS, RELATIONS, TONES, byId, flat, addCustom, cleanCustom, CUSTOM_MAX_LEN } from "./data.js";
+import { TRAIT_GROUPS, SITUATION_GROUPS, RELATIONS, byId, flat, addCustom, cleanCustom, CUSTOM_MAX_LEN } from "./data.js";
 import { STRINGS, detectLang, SUPPORTED } from "./i18n.js";
-import { describeSelection } from "./mock.js";
 import { generate, isDemo, ApiError } from "./api.js";
 
 // ---------------------------------------------------------------- small DOM helpers (text only, never innerHTML)
@@ -30,21 +29,21 @@ const saveLib = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(state
 
 const state = {
   lang: detectLang(),
-  answerLang: "",            // "" = same as the interface language
   step: 0,
   phase: "form",             // form | loading | questions | result | error
   lib: loadLib(),            // the user's own items, remembered between visits
   sel: { situations: new Set(), me: new Set(), other: new Set() },       // selected built-in ids
   selCustom: { situations: new Set(), me: new Set(), other: new Set() }, // selected own labels
   adding: "",                // which picker has its "+" input open
-  relation: "", tone: "empathetic", steps: false, stepsTouched: false,
+  relation: "",
   description: "", goal: "", error: "",
   round: 0, answers: [], questions: [], result: null, skip: false, demo: isDemo(), errorCode: "",
 };
 
 const t = () => STRINGS[state.lang];
 const lbl = (item) => item[state.lang] || item.hu;
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 3;
+const TONE = "empathetic"; // always empathetic, not user-selectable
 let focusKey = null; // element to focus after the next render
 
 // ---------------------------------------------------------------- derived data
@@ -52,17 +51,16 @@ function autoSteps() {
   const withSteps = new Set(flat(TRAIT_GROUPS).filter((i) => i.steps).map((i) => i.id));
   return [...state.sel.me].some((id) => withSteps.has(id));
 }
-const stepsOn = () => (state.stepsTouched ? state.steps : autoSteps());
 
 function collectInput() {
   const labels = (set, groups) => [...set].map((id) => byId(groups, id)).filter(Boolean).map(lbl);
   return {
-    lang: state.answerLang || state.lang,
+    lang: state.lang,
     situations: [...state.sel.situations], customSituations: [...state.selCustom.situations],
     me: [...state.sel.me], customMe: [...state.selCustom.me],
     meLabels: [...labels(state.sel.me, TRAIT_GROUPS), ...state.selCustom.me],
     other: [...state.sel.other], customOther: [...state.selCustom.other],
-    relation: state.relation, tone: state.tone, steps: stepsOn(),
+    relation: state.relation, tone: TONE, steps: autoSteps(),
     description: state.description.trim(), goal: state.goal.trim(),
     answers: state.answers, skip: state.skip,
   };
@@ -74,18 +72,25 @@ function chip(text, pressed, onClick, key, extra) {
 }
 
 /** Multi-select picker: built-in groups + the user's own items + a "+" button. */
-function picker({ id, groups, builtIn, own, ownSel, libKey }) {
+function picker({ id, groups, builtIn, own, ownSel, libKey, single = false }) {
+  // single: choosing an item (or adding a new one) replaces the previous choice
+  const pick = (set, value) => {
+    const was = set.has(value);
+    if (single) { builtIn.clear(); ownSel.clear(); }
+    if (!was || single) set.add(value);
+    else set.delete(value);
+  };
   const root = el("div", { class: "space-y-4" });
   for (const g of groups) {
     root.append(el("fieldset", { class: "space-y-2" },
       el("legend", { class: "group-title", text: g.label[state.lang] }),
       el("div", { class: "flex flex-wrap gap-2" }, g.items.map((it) => chip(lbl(it), builtIn.has(it.id), () => {
-        builtIn.has(it.id) ? builtIn.delete(it.id) : builtIn.add(it.id);
+        if (single && builtIn.has(it.id)) builtIn.delete(it.id); else pick(builtIn, it.id);
         focusKey = `${id}:${it.id}`; render();
       }, `${id}:${it.id}`)))));
   }
   const ownChips = state.lib[libKey].map((name) => el("span", { class: "inline-flex items-center gap-1" },
-    chip(name, ownSel.has(name), () => { ownSel.has(name) ? ownSel.delete(name) : ownSel.add(name); focusKey = `${id}:own:${name}`; render(); }, `${id}:own:${name}`),
+    chip(name, ownSel.has(name), () => { if (single && ownSel.has(name)) ownSel.delete(name); else pick(ownSel, name); focusKey = `${id}:own:${name}`; render(); }, `${id}:own:${name}`),
     el("button", { type: "button", class: "chip-x", "aria-label": t().remove(name), onclick: () => {
       state.lib[libKey] = state.lib[libKey].filter((x) => x !== name);
       for (const s of Object.values(state.selCustom)) s.delete(name);
@@ -102,6 +107,7 @@ function picker({ id, groups, builtIn, own, ownSel, libKey }) {
           const next = addCustom(before, label);
           state.lib[libKey] = next;
           const stored = next.find((x) => x.toLowerCase() === label.toLowerCase()); // existing or new spelling
+          if (single) { builtIn.clear(); ownSel.clear(); }
           ownSel.add(stored);
           saveLib();
         }
@@ -130,7 +136,7 @@ const textField = (id, label, value, placeholder, onInput, rows) => el("div", { 
 // ---------------------------------------------------------------- form steps
 function stepSituation() {
   return section(t().sitTitle, t().sitHint,
-    picker({ id: "sit", groups: SITUATION_GROUPS, builtIn: state.sel.situations, own: state.lib.situations, ownSel: state.selCustom.situations, libKey: "situations" }),
+    picker({ id: "sit", groups: SITUATION_GROUPS, builtIn: state.sel.situations, own: state.lib.situations, ownSel: state.selCustom.situations, libKey: "situations", single: true }),
     textField("desc", t().descLabel, state.description, t().descPlaceholder, (v) => { state.description = v; }, 4),
     textField("goal", t().goalLabel, state.goal, t().goalPlaceholder, (v) => { state.goal = v; }, 2),
     state.error ? el("p", { class: "error", role: "alert", text: state.error }) : null);
@@ -148,31 +154,8 @@ function stepOther() {
     picker({ id: "other", groups: TRAIT_GROUPS, builtIn: state.sel.other, own: state.lib.traits, ownSel: state.selCustom.other, libKey: "traits" }));
 }
 
-function stepStyle() {
-  const auto = autoSteps() && !state.stepsTouched;
-  const on = stepsOn();
-  const langSel = el("select", { id: "alang", class: "field", onchange: (e) => { state.answerLang = e.target.value === state.lang ? "" : e.target.value; } },
-    SUPPORTED.map((l) => el("option", { value: l, selected: (state.answerLang || state.lang) === l }, l.toUpperCase())));
-  const sit = describeSelection([...state.sel.situations], [...state.selCustom.situations], SITUATION_GROUPS, state.lang);
-  const me = collectInput().meLabels.join(", ");
-  const other = describeSelection([...state.sel.other], [...state.selCustom.other], TRAIT_GROUPS, state.lang);
-  return section(t().styleTitle, null,
-    el("fieldset", { class: "space-y-2" }, el("legend", { class: "group-title", text: t().toneLabel }),
-      el("div", { class: "flex flex-wrap gap-2", role: "radiogroup" }, TONES.map((tone) =>
-        el("button", { type: "button", role: "radio", "aria-checked": String(state.tone === tone.id), "data-fk": `tone:${tone.id}`,
-          class: "chip" + (state.tone === tone.id ? " is-on" : ""), onclick: () => { state.tone = tone.id; focusKey = `tone:${tone.id}`; render(); } }, lbl(tone))))),
-    el("div", { class: "space-y-1" },
-      chip(t().stepsToggle, on, () => { state.stepsTouched = true; state.steps = !on; focusKey = "steps"; render(); }, "steps"),
-      el("p", { class: "muted text-xs", text: t().stepsHint + (auto ? " " + t().stepsAuto : "") })),
-    el("div", { class: "space-y-1" }, el("label", { for: "alang", class: "block text-sm font-semibold", text: t().answerLang }), langSel),
-    el("div", { class: "card space-y-1 text-sm" }, el("h3", { class: "font-bold", text: t().summary }),
-      sit ? el("p", {}, el("strong", { text: t().summarySituations + ": " }), sit) : null,
-      me ? el("p", {}, el("strong", { text: t().summaryMe + ": " }), me) : null,
-      other ? el("p", {}, el("strong", { text: t().summaryOther + ": " }), other) : null));
-}
-
 function form() {
-  const steps = [stepSituation, stepMe, stepOther, stepStyle];
+  const steps = [stepSituation, stepMe, stepOther];
   const last = state.step === TOTAL_STEPS - 1;
   const nav = el("div", { class: "flex items-center justify-between gap-3 pt-2" },
     state.step > 0 ? el("button", { type: "button", class: "btn", text: t().back, onclick: () => go(state.step - 1) }) : el("span"),
@@ -261,7 +244,7 @@ function resultView() {
     r.assumptions.length ? el("div", { class: "card" }, el("h3", { class: "group-title", text: t().assumptions }), list(r.assumptions)) : null,
     r.to_clarify.length ? el("div", { class: "card" }, el("h3", { class: "group-title", text: t().toClarify }), list(r.to_clarify)) : null,
     el("div", { class: "flex flex-wrap gap-3" },
-      el("button", { type: "button", class: "btn", text: t().editInput, onclick: () => { state.phase = "form"; state.step = 3; state.focusHeading = true; render(); } }),
+      el("button", { type: "button", class: "btn", text: t().editInput, onclick: () => { state.phase = "form"; state.step = 0; state.focusHeading = true; render(); } }),
       el("button", { type: "button", class: "btn btn-primary", text: t().startOver, onclick: reset })));
 }
 
@@ -279,7 +262,7 @@ function errorText() {
 
 function reset() {
   Object.values(state.sel).forEach((s) => s.clear()); Object.values(state.selCustom).forEach((s) => s.clear());
-  Object.assign(state, { step: 0, phase: "form", relation: "", tone: "empathetic", steps: false, stepsTouched: false, description: "", goal: "", error: "", round: 0, answers: [], questions: [], result: null, skip: false, adding: "" });
+  Object.assign(state, { step: 0, phase: "form", relation: "", description: "", goal: "", error: "", round: 0, answers: [], questions: [], result: null, skip: false, adding: "" });
   state.focusHeading = true; render(); window.scrollTo({ top: 0 });
 }
 
