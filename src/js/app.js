@@ -1,5 +1,5 @@
 import { TRAIT_GROUPS, SITUATION_GROUPS, RELATIONS, byId, flat, addCustom, cleanCustom, CUSTOM_MAX_LEN } from "./data.js";
-import { STRINGS, detectLang, SUPPORTED } from "./i18n.js";
+import { STRINGS, DEFAULT_LANG, SUPPORTED } from "./i18n.js";
 import { generate, isDemo, ApiError } from "./api.js";
 
 // ---------------------------------------------------------------- small DOM helpers (text only, never innerHTML)
@@ -28,7 +28,7 @@ const loadLib = () => {
 const saveLib = () => { try { localStorage.setItem(LIB_KEY, JSON.stringify(state.lib)); } catch { /* private mode */ } };
 
 const state = {
-  lang: detectLang(),
+  lang: DEFAULT_LANG,      // Hungarian unless the user switches (EN button)
   step: 0,
   phase: "form",             // form | loading | questions | result | error
   lib: loadLib(),            // the user's own items, remembered between visits

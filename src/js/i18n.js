@@ -127,6 +127,5 @@ export const STRINGS = {
 
 export const SUPPORTED = Object.keys(STRINGS);
 
-export function detectLang(navLang = (globalThis.navigator && navigator.language) || "hu") {
-  return String(navLang).toLowerCase().startsWith("hu") ? "hu" : "en";
-}
+// Hungarian is the default for everyone; the EN button switches.
+export const DEFAULT_LANG = "hu";
