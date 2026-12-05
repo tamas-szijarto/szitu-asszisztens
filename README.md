@@ -24,3 +24,31 @@ szitu-asszisztens/
 ├── src/           # Alkalmazás forráskódja (frontend / backend / AI logika)
 ├── tests/         # Tesztek és példa-szituációk
 └── README.md
+
+
+## Állapot
+
+Működik: űrlap (jegyek és helyzetek több választással, "+" gombbal), pontosító kérdések, 10–15 pontos terv, HU/EN, demó mód, saját-kulcsos mód, Gemini-proxy korlátokkal és krízis-szabállyal.
+
+**Felépítés:**
+- **Oldal:** GitHub Pages (`src/`), statikus. Nincs benne kulcs, és a látogatótól sem kér.
+- **AI-proxy:** Cloudflare Worker (`worker/`, a `server/handler.ts`-t használja). A Gemini-kulcs Worker-secretként él, a workflow a `GEMINI_API_KEY` repository secretből állítja be. A Worker csak a GitHub Pages origin-ről fogad kérést (`wrangler.toml`: `ALLOWED_ORIGINS`), IP-nkénti és napi korláttal.
+- **Demó:** `?demo=1`, illetve a hibaoldalon a demó gomb, előre elkészített válaszokkal.
+
+**Egyszeri beállítás** (Settings → Secrets and variables → Actions → Repository secrets):
+- `GEMINI_API_KEY`: megvan.
+- `CLOUDFLARE_API_TOKEN`: Cloudflare dashboard → My Profile → API Tokens → *Edit Cloudflare Workers* sablon.
+- `CLOUDFLARE_ACCOUNT_ID`: a Cloudflare dashboard Workers & Pages oldalán látható.
+- Az első Worker előtt a Cloudflare-en egyszer ki kell választani egy `workers.dev` aldomaint (Workers & Pages oldal).
+
+Ezek után minden push a `main` ágra: teszt → Worker telepítése → `src/config.js` a Worker címével → Pages publikálás. Amíg a Cloudflare-secretek hiányoznak, a Worker-lépés kimarad, az oldal kimegy, és "még nem érhető el" üzenetet mutat demó lehetőséggel. Saját domainhez az `SZITU_API_BASE` repository variable felülírja a Worker címét.
+
+```bash
+deno test tests/                                                   # 20 teszt
+deno check server/*.ts src/js/*.js
+# helyi proxy + oldal:
+GEMINI_API_KEY=... deno run --allow-net --allow-env --allow-read server/main.ts
+```
+
+
+Proxy környezeti változók: `GEMINI_API_KEY`, `GEMINI_MODEL` (alap: `gemini-2.5-flash`), `ALLOWED_ORIGINS`, `RATE_PER_HOUR` (10), `DAILY_CAP` (500), `PORT`. A részletes terv: `docs/terv.md`.

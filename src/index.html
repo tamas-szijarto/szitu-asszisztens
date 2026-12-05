@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Szitu-asszisztens</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#162033; --line:#334155; --text:#e8edf7; --muted:#a8b3c7; --accent:#8b9cf7; --accent-text:#0b1020; --err:#fca5a5; }
+    body { background: var(--bg); color: var(--text); }
+    .muted { color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; }
+    .card.is-recommended { border-color: var(--accent); }
+    .card.safety { border-color: #f5c451; background: #2a2410; }
+    .group-title { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .chip { min-height: 44px; padding: 0 .9rem; border-radius: 999px; border: 1px solid #64748b; background: transparent; color: var(--text); font-size: .9rem; cursor: pointer; }
+    .chip:hover { background: #1e293b; }
+    .chip.is-on { background: #26346b; border-color: var(--accent); color: #fff; font-weight: 600; }
+    .chip-plus { min-width: 44px; font-size: 1.25rem; padding: 0; }
+    .chip-x { min-width: 44px; min-height: 44px; background: transparent; border: 0; color: var(--muted); cursor: pointer; }
+    .btn { min-height: 44px; padding: 0 1.1rem; border-radius: .7rem; border: 1px solid #64748b; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    .field { min-height: 44px; background: #0b1224; border: 1px solid #64748b; color: var(--text); border-radius: .6rem; padding: .55rem .75rem; font-size: 1rem; }
+    :focus-visible { outline: 3px solid #c7d2fe; outline-offset: 2px; }
+    .banner { background: #33290e; color: #f5c451; border-radius: .6rem; padding: .5rem .75rem; font-size: .8rem; }
+    .error { color: var(--err); font-weight: 600; }
+    .badge { background: var(--accent); color: var(--accent-text); border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 700; }
+    .num { display:inline-flex; align-items:center; justify-content:center; width:1.7rem; height:1.7rem; border-radius:999px; background:#26346b; font-weight:700; font-size:.85rem; }
+    .quote { font-style: italic; color: #dbe4ff; }
+    .step-dot { font-size: .75rem; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .step-dot.is-on { background: #26346b; color: #fff; border-color: var(--accent); }
+    .step-dot.is-done { color: var(--text); }
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+  <main id="app" class="max-w-2xl mx-auto px-4 py-5 space-y-5" aria-live="polite"></main>
+  <noscript><p style="padding:1rem">A Szitu-asszisztenshez JavaScript szükséges. / This app needs JavaScript.</p></noscript>
+  <script src="config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
