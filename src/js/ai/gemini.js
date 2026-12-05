@@ -15,7 +15,7 @@ export async function generateText(cfg, system, user, fetchImpl = globalThis.fet
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts: [{ text: retryNote ? `${user}\n\n${retryNote}` : user }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, temperature: 0.7, maxOutputTokens: 8192 },
+      generationConfig: { responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, temperature: 0.5, maxOutputTokens: 8192 },
     }),
     signal: AbortSignal.timeout(60_000),
   });
