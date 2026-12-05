@@ -53,7 +53,7 @@ jobs:
       - if: steps.check.outputs.ready == 'true'
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0  # pinned: "latest" needs a GitHub API lookup that can hit the rate limit
       - name: Deploy the edge function
         if: steps.check.outputs.ready == 'true'
         env:
